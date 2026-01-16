@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -27,8 +27,24 @@ const INITIAL_DATA: Platform[] = [
 ];
 
 function App() {
-  const [data] = useState(INITIAL_DATA);
+  const [data, setData] = useState(INITIAL_DATA);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
+  // Simulate real-time updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setData(prevData => prevData.map(item => {
+        // Random fluctuation between -0.50 and +0.50
+        const fluctuation = (Math.random() - 0.5);
+        return {
+          ...item,
+          rate: Math.max(0, item.rate + fluctuation)
+        };
+      }));
+    }, 3000); // Update every 3 seconds
+
+    return () => clearInterval(interval);
+  }, []);
 
   const sortedData = useMemo(() => {
     return [...data].sort((a, b) => {
