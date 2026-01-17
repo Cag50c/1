@@ -8,42 +8,87 @@ function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(clsx(inputs));
 }
 
+// Icons
+const TrendingUp = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400">
+    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+    <polyline points="17 6 23 6 23 12"></polyline>
+  </svg>
+);
+
+const TrendingDown = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-rose-400">
+    <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline>
+    <polyline points="17 18 23 18 23 12"></polyline>
+  </svg>
+);
+
+const TrendingFlat = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-500">
+    <line x1="5" y1="12" x2="19" y2="12"></line>
+    <polyline points="12 5 19 12 12 19"></polyline>
+  </svg>
+);
+
 // Data
 interface Platform {
   id: string;
   name: string;
   rate: number;
+  previousRate: number;
   category: 'Bank' | 'App' | 'Crypto';
   color: string;
+  trend: 'up' | 'down' | 'flat';
 }
 
 const INITIAL_DATA: Platform[] = [
-  { id: '1', name: 'Brubank', rate: 287.50, category: 'Bank', color: 'from-purple-500 to-indigo-500' },
-  { id: '2', name: 'DolarApp', rate: 285.00, category: 'App', color: 'from-green-400 to-emerald-600' },
-  { id: '3', name: 'Belo', rate: 286.20, category: 'Crypto', color: 'from-blue-400 to-blue-600' },
-  { id: '4', name: 'Lemon', rate: 284.80, category: 'Crypto', color: 'from-green-300 to-lime-500' },
-  { id: '5', name: 'TiendaCrypto', rate: 288.10, category: 'Crypto', color: 'from-yellow-400 to-orange-500' },
-  { id: '6', name: 'Astropay', rate: 283.50, category: 'App', color: 'from-red-400 to-red-600' },
+  { id: '1', name: 'Brubank', rate: 287.50, previousRate: 287.50, category: 'Bank', color: 'from-purple-500 to-indigo-500', trend: 'flat' },
+  { id: '2', name: 'DolarApp', rate: 285.00, previousRate: 285.00, category: 'App', color: 'from-green-400 to-emerald-600', trend: 'flat' },
+  { id: '3', name: 'Belo', rate: 286.20, previousRate: 286.20, category: 'Crypto', color: 'from-blue-400 to-blue-600', trend: 'flat' },
+  { id: '4', name: 'Lemon', rate: 284.80, previousRate: 284.80, category: 'Crypto', color: 'from-green-300 to-lime-500', trend: 'flat' },
+  { id: '5', name: 'TiendaCrypto', rate: 288.10, previousRate: 288.10, category: 'Crypto', color: 'from-yellow-400 to-orange-500', trend: 'flat' },
+  { id: '6', name: 'Astropay', rate: 283.50, previousRate: 283.50, category: 'App', color: 'from-red-400 to-red-600', trend: 'flat' },
 ];
+
+const UPDATE_INTERVAL = 5000; // 5 seconds
 
 function App() {
   const [data, setData] = useState(INITIAL_DATA);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [progress, setProgress] = useState(0);
 
   // Simulate real-time updates
   useEffect(() => {
-    const interval = setInterval(() => {
+    const updateRates = () => {
       setData(prevData => prevData.map(item => {
-        // Random fluctuation between -0.50 and +0.50
-        const fluctuation = (Math.random() - 0.5);
+        // Random fluctuation
+        const fluctuation = (Math.random() - 0.5) * 0.5;
+        const newRate = Math.max(0, item.rate + fluctuation);
+        const trend = newRate > item.rate ? 'up' : newRate < item.rate ? 'down' : 'flat';
+
         return {
           ...item,
-          rate: Math.max(0, item.rate + fluctuation)
+          previousRate: item.rate,
+          rate: newRate,
+          trend
         };
       }));
-    }, 3000); // Update every 3 seconds
+    };
 
-    return () => clearInterval(interval);
+    const interval = setInterval(updateRates, UPDATE_INTERVAL);
+
+    // Progress bar animation
+    const progressInterval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 100) return 0;
+        return prev + (100 / (UPDATE_INTERVAL / 100));
+      });
+    }, 100);
+
+    return () => {
+      clearInterval(interval);
+      clearInterval(progressInterval);
+    };
   }, []);
 
   const sortedData = useMemo(() => {
@@ -57,92 +102,140 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12 relative overflow-hidden font-sans selection:bg-cyan-500/30">
+    <div className="min-h-screen bg-[#0a0a0c] text-slate-100 p-4 md:p-8 relative overflow-hidden font-sans selection:bg-indigo-500/30">
 
-      {/* Ambient Background Effects */}
-      <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[100px] mix-blend-screen animate-pulse" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-cyan-600/20 rounded-full blur-[100px] mix-blend-screen animate-pulse delay-700" />
-      </div>
+      {/* Subtle Grid Background */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none z-0" />
 
-      <div className="max-w-3xl mx-auto relative z-10">
-        <header className="mb-12 text-center">
-          <motion.h1
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent mb-4"
+      {/* Ambient Glows */}
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-3xl h-[500px] bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none z-0" />
+
+      <div className="max-w-2xl mx-auto relative z-10">
+        <header className="mb-8 pt-8 text-center relative">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="inline-flex items-center justify-center p-3 mb-6 bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl"
           >
-            Pix Rates
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="text-slate-400 text-lg"
-          >
-            Monitorea el valor del Real en tiempo real
-          </motion.p>
+             {/* Logo Placeholder */}
+             <div className="w-10 h-10 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20 mr-3">
+               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-white">
+                 <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+               </svg>
+             </div>
+             <div className="text-left">
+                <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">
+                  Pix Rates
+                </h1>
+                <p className="text-xs text-slate-400 font-medium tracking-wide">
+                  COTIZACIÓN EN TIEMPO REAL
+                </p>
+             </div>
+          </motion.div>
+
+          <div className="w-full max-w-xs mx-auto h-1 bg-slate-800 rounded-full overflow-hidden mb-8">
+            <motion.div
+              className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
         </header>
 
-        <div className="flex justify-end mb-6">
+        <div className="flex justify-between items-center mb-6 px-2">
+          <span className="text-sm font-medium text-slate-400">
+            {data.length} Plataformas
+          </span>
           <button
             onClick={toggleSort}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700 transition-colors backdrop-blur-sm text-sm font-medium cursor-pointer"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/50 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-all text-xs font-semibold text-slate-300 tracking-wide uppercase cursor-pointer"
           >
-            <span>Orden: {sortOrder === 'desc' ? 'Mayor a Menor' : 'Menor a Mayor'}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cn("transition-transform", sortOrder === 'asc' ? "rotate-180" : "")}>
+            {sortOrder === 'desc' ? 'Mejor Precio' : 'Menor Precio'}
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cn("transition-transform", sortOrder === 'asc' ? "rotate-180" : "")}>
               <path d="M12 20V4"/><path d="m6 9 6-5 6 5"/>
             </svg>
           </button>
         </div>
 
-        <motion.div layout className="grid gap-4">
+        <motion.div layout className="space-y-3">
           <AnimatePresence>
             {sortedData.map((item, index) => (
               <motion.div
                 layout
                 key={item.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 className="group relative"
               >
                 <div className={cn(
-                  "relative overflow-hidden rounded-2xl p-0.5",
-                  "bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800",
-                  "transition-all duration-300 shadow-lg hover:shadow-cyan-500/10"
+                  "relative overflow-hidden rounded-2xl transition-all duration-300",
+                  "bg-slate-900/40 backdrop-blur-md border border-white/5",
+                  "hover:bg-slate-800/60 hover:border-indigo-500/30 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)]",
+                  index === 0 && sortOrder === 'desc' ? "ring-1 ring-indigo-500/50 bg-indigo-500/5" : ""
                 )}>
-                   {/* Glow Effect on Hover */}
-                  <div className={cn("absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-r", item.color, "blur-xl")} />
+                  {/* Rank Badge for #1 */}
+                  {index === 0 && sortOrder === 'desc' && (
+                    <div className="absolute top-0 right-0">
+                      <div className="bg-indigo-500 text-[10px] font-bold text-white px-3 py-1 rounded-bl-xl shadow-lg">
+                        RECOMENDADO
+                      </div>
+                    </div>
+                  )}
 
-                  <div className="relative bg-slate-900/90 backdrop-blur-xl rounded-2xl p-5 flex items-center justify-between h-full border border-white/5">
+                  <div className="p-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <div className={cn(
-                        "flex items-center justify-center w-10 h-10 rounded-full text-lg font-bold shadow-inner",
-                        index === 0 && sortOrder === 'desc' ? "bg-gradient-to-br from-yellow-300 to-amber-500 text-amber-950" :
-                        index === 1 && sortOrder === 'desc' ? "bg-gradient-to-br from-slate-300 to-slate-400 text-slate-900" :
-                        index === 2 && sortOrder === 'desc' ? "bg-gradient-to-br from-orange-300 to-orange-400 text-orange-950" :
-                        "bg-slate-800 text-slate-400"
+                      {/* Rank Number */}
+                      <span className={cn(
+                        "flex items-center justify-center w-8 h-8 rounded-lg text-sm font-bold font-mono transition-colors",
+                        index === 0 && sortOrder === 'desc' ? "bg-indigo-500 text-white shadow-lg shadow-indigo-500/40" :
+                        index === 1 && sortOrder === 'desc' ? "bg-slate-800 text-slate-300" :
+                        index === 2 && sortOrder === 'desc' ? "bg-slate-800 text-slate-300" :
+                        "bg-transparent text-slate-600"
                       )}>
                         {index + 1}
-                      </div>
+                      </span>
+
+                      {/* Name & Category */}
                       <div>
-                        <h3 className="text-xl font-bold text-white group-hover:text-cyan-100 transition-colors">
+                        <h3 className="text-lg font-bold text-slate-100 group-hover:text-white transition-colors flex items-center gap-2">
                           {item.name}
                         </h3>
-                        <span className="text-xs font-medium text-slate-400 uppercase tracking-wider bg-slate-800 px-2 py-0.5 rounded-full">
-                          {item.category}
-                        </span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                           <span className={cn(
+                             "w-1.5 h-1.5 rounded-full",
+                             item.category === 'Bank' ? "bg-purple-400" :
+                             item.category === 'App' ? "bg-emerald-400" : "bg-blue-400"
+                           )} />
+                           <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest">
+                            {item.category}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
+                    {/* Rate */}
                     <div className="text-right">
-                      <div className="text-3xl font-mono font-bold tracking-tighter text-white">
-                        <span className="text-lg text-slate-500 mr-1">$</span>
-                        {item.rate.toFixed(2)}
+                      <div className="flex items-center justify-end gap-2">
+                         <div className="flex flex-col items-end">
+                            <span className="text-2xl font-bold tracking-tight text-white tabular-nums">
+                              <span className="text-lg text-slate-500 font-medium mr-0.5">$</span>
+                              {item.rate.toFixed(2)}
+                            </span>
+                         </div>
                       </div>
-                      <div className="text-xs text-slate-500">ARS / BRL</div>
+                      <div className="flex items-center justify-end gap-1 mt-1">
+                        {item.trend === 'up' && <TrendingUp />}
+                        {item.trend === 'down' && <TrendingDown />}
+                        {item.trend === 'flat' && <TrendingFlat />}
+                        <span className={cn(
+                          "text-xs font-medium tabular-nums",
+                          item.trend === 'up' ? "text-emerald-400" :
+                          item.trend === 'down' ? "text-rose-400" : "text-slate-500"
+                        )}>
+                          {Math.abs(item.rate - item.previousRate).toFixed(3)}
+                        </span>
+                        <span className="text-[10px] text-slate-600 ml-1 font-medium">ARS</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -150,6 +243,11 @@ function App() {
             ))}
           </AnimatePresence>
         </motion.div>
+
+        <footer className="mt-12 text-center text-slate-600 text-xs font-medium">
+          <p>Los valores se actualizan automáticamente cada 5 segundos.</p>
+        </footer>
+
       </div>
     </div>
   );
