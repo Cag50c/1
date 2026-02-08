@@ -1,26 +1,44 @@
 package com.example.openautopilot.control
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.tensorflow.lite.task.vision.detector.Detection
-import android.graphics.RectF
-import org.tensorflow.lite.task.vision.detector.Category
 
 class VehicleControllerTest {
 
-    // Mocking Detection since it's final class often hard to mock without Mockito.
-    // However, TFLite Detection might be final. Let's see if we can instantiate it or create a wrapper.
-    // Detection.create(...) usually exists.
+    class FakeVehicle : VehicleInterface {
+        override var currentSpeed: Float = 0f
+        var lastSteering: Float = 0f
+        var lastAccel: Float = 0f
+        var updateCalledWith: Float? = null
 
-    // Actually, TFLite Detection is a simple data class in recent versions or has a create method.
-    // If dependencies are not fully resolved in the IDE environment (headless), this might be tricky.
-    // I'll skip the TFLite dependency test if I can't easily instantiate it and test logic via a decoupled way.
+        override fun setSteering(angle: Float) {
+            lastSteering = angle
+        }
 
-    // Instead, I'll test the logic logic if I extract it, but VehicleController depends on Detection.
-    // Let's assume I can't easily compile this test without the android jar and tflite jar on classpath perfectly.
-    // I will try to write a simple pure Kotlin test if possible, but VehicleController imports TFLite.
+        override fun setAcceleration(level: Float) {
+            lastAccel = level
+        }
 
-    // Strategy: Skip Unit Test for now due to environment constraints (missing SDK preventing compilation anyway).
-    // I will rely on Code Review.
+        override fun update(deltaTime: Float) {
+            updateCalledWith = deltaTime
+        }
+    }
+
+    @Test
+    fun testUpdate_NoDetections_LaneKeep() {
+        val vehicle = FakeVehicle()
+        val controller = VehicleController(vehicle)
+
+        // No detections
+        val state = controller.update(emptyList(), 640, 480)
+
+        // Expect steering 0 (Lane Keep simulated)
+        assertEquals(0f, state.steeringAngle, 0.01f)
+        assertEquals(0f, vehicle.lastSteering, 0.01f)
+
+        // Expect accel > 0 to maintain speed (since speed is 0)
+        // In code: accelCmd = 0.05f
+        assertEquals(0.05f, vehicle.lastAccel, 0.01f)
+    }
 }

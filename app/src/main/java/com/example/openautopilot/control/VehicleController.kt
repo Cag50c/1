@@ -12,11 +12,9 @@ data class AutopilotState(
     val warning: String? = null
 )
 
-class VehicleController {
-
-    private var currentSpeed = 0f
-    private val maxSpeed = 100f // km/h (simulated)
-    private val timeStep = 0.1f // seconds (simulated loop time)
+class VehicleController(
+    private val vehicleInterface: VehicleInterface
+) {
 
     fun update(
         detections: List<Detection>,
@@ -63,21 +61,22 @@ class VehicleController {
             steeringCmd = 0f
             accelCmd = 0.05f // Slow acceleration to cruise speed
 
+            val currentSpeed = vehicleInterface.currentSpeed
             if (currentSpeed > 60f) {
                 accelCmd = 0f // Maintain speed
             }
         }
 
-        // 3. Physics Simulation (Update state)
-        currentSpeed += accelCmd * 10f * timeStep // Arbitrary physics
-        currentSpeed = currentSpeed.coerceIn(0f, maxSpeed)
-
         // Clamp steering
         steeringCmd = steeringCmd.coerceIn(-1f, 1f)
 
+        // Send commands to Vehicle Interface
+        vehicleInterface.setSteering(steeringCmd)
+        vehicleInterface.setAcceleration(accelCmd)
+
         return AutopilotState(
-            targetSpeed = if (leadCar != null) currentSpeed else 60f,
-            currentSpeed = currentSpeed,
+            targetSpeed = if (leadCar != null) vehicleInterface.currentSpeed else 60f,
+            currentSpeed = vehicleInterface.currentSpeed,
             steeringAngle = steeringCmd,
             leadVehicleDetected = leadCar != null,
             leadVehicleDistance = distance,
