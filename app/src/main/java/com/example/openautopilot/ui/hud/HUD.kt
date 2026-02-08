@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.openautopilot.control.AutopilotState
@@ -157,7 +158,7 @@ fun HUDOverlay(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.Center)
-                                .offset(x = (bias * 100).dp) // simplistic offset
+                                .offset { IntOffset((bias * 100).dp.roundToPx(), 0) }
                                 .size(20.dp)
                                 .background(Color.Cyan, RoundedCornerShape(10.dp))
                         )
