@@ -9,6 +9,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +27,22 @@ fun CameraPreview(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+
+    val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                if (cameraProviderFuture.isDone) {
+                    cameraProviderFuture.get().unbindAll()
+                }
+            } catch (exc: Exception) {
+                Log.e("CameraPreview", "Failed to unbind use cases", exc)
+            } finally {
+                cameraExecutor.shutdown()
+            }
+        }
+    }
 
     AndroidView(
         modifier = modifier,
@@ -52,7 +69,7 @@ fun CameraPreview(
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build()
                 .also {
-                    it.setAnalyzer(Executors.newSingleThreadExecutor(), imageAnalyzer)
+                    it.setAnalyzer(cameraExecutor, imageAnalyzer)
                 }
 
             try {
