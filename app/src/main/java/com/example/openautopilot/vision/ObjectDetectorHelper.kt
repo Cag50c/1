@@ -22,6 +22,7 @@ class ObjectDetectorHelper(
 ) {
 
     private var objectDetector: ObjectDetector? = null
+    private val imageProcessor = ImageProcessor.Builder().build()
 
     init {
         setupObjectDetector()
@@ -60,12 +61,9 @@ class ObjectDetectorHelper(
 
         val inferenceTime = SystemClock.uptimeMillis()
 
-        // Create ImageProcessor (Rotation is handled by toBitmap(), so we just need simple processing if any)
-        val imageProcessor = ImageProcessor.Builder()
-            .build()
-
         // Preprocess the image and convert it into a TensorImage for detection.
         // CameraX ImageProxy.toBitmap() already applies the rotation defined in imageInfo.rotationDegrees
+        // Rotation is handled by toBitmap(), so we just need simple processing if any
         val tensorImage = imageProcessor.process(TensorImage.fromBitmap(image.toBitmap()))
 
         val results = objectDetector?.detect(tensorImage)
