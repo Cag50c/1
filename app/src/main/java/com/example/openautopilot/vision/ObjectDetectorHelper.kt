@@ -22,6 +22,9 @@ class ObjectDetectorHelper(
 ) {
 
     private var objectDetector: ObjectDetector? = null
+    private var bitmapBuffer: Bitmap? = null
+    private var imageProcessor: ImageProcessor? = null
+    private var lastRotation: Int = -1
 
     init {
         setupObjectDetector()
@@ -59,14 +62,39 @@ class ObjectDetectorHelper(
         }
 
         val inferenceTime = SystemClock.uptimeMillis()
+        val tensorImage: TensorImage
 
-        // Create ImageProcessor (Rotation is handled by toBitmap(), so we just need simple processing if any)
-        val imageProcessor = ImageProcessor.Builder()
-            .build()
+        // Optimization: Try to reuse bitmapBuffer if the image format allows (RGBA_8888)
+        // and avoid object allocation per frame.
+        val planes = image.planes
+        if (planes.size == 1 && planes[0].pixelStride == 4 && planes[0].rowStride == image.width * 4) {
+            // Fast path: Copy buffer directly to reused bitmap
+            if (bitmapBuffer == null || bitmapBuffer?.width != image.width || bitmapBuffer?.height != image.height) {
+                bitmapBuffer = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
+            }
 
-        // Preprocess the image and convert it into a TensorImage for detection.
-        // CameraX ImageProxy.toBitmap() already applies the rotation defined in imageInfo.rotationDegrees
-        val tensorImage = imageProcessor.process(TensorImage.fromBitmap(image.toBitmap()))
+            planes[0].buffer.rewind()
+            bitmapBuffer?.copyPixelsFromBuffer(planes[0].buffer)
+
+            // Apply rotation manually since we are bypassing toBitmap()
+            // Rot90Op rotates counter-clockwise. rotationDegrees is clockwise rotation needed.
+            // So we need to rotate -k times (or 4-k).
+            val rotation = image.imageInfo.rotationDegrees
+            if (imageProcessor == null || lastRotation != rotation) {
+                val k = rotation / 90
+                imageProcessor = ImageProcessor.Builder()
+                    .add(Rot90Op(-k))
+                    .build()
+                lastRotation = rotation
+            }
+
+            tensorImage = imageProcessor!!.process(TensorImage.fromBitmap(bitmapBuffer))
+        } else {
+            // Slow path: Fallback to toBitmap() which handles YUV conversion and padding
+            // CameraX ImageProxy.toBitmap() already applies the rotation defined in imageInfo.rotationDegrees
+            val fallbackProcessor = ImageProcessor.Builder().build()
+            tensorImage = fallbackProcessor.process(TensorImage.fromBitmap(image.toBitmap()))
+        }
 
         val results = objectDetector?.detect(tensorImage)
         val inferenceTimeMs = SystemClock.uptimeMillis() - inferenceTime
