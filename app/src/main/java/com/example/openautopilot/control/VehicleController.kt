@@ -14,6 +14,10 @@ data class AutopilotState(
 
 class VehicleController {
 
+    companion object {
+        private val TARGET_VEHICLES = listOf("car", "truck", "bus", "vehicle")
+    }
+
     private var currentSpeed = 0f
     private val maxSpeed = 100f // km/h (simulated)
     private val timeStep = 0.1f // seconds (simulated loop time)
@@ -89,7 +93,7 @@ class VehicleController {
         // Filter for vehicles
         val vehicles = detections.filter { detection ->
             detection.categories.any {
-                it.label.lowercase() in listOf("car", "truck", "bus", "vehicle")
+                it.label.lowercase() in TARGET_VEHICLES
             }
         }
 
