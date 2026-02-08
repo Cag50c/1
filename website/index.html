@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MARE | Indumentaria</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo">MARE</div>
+        <ul class="nav-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#catalog">Catálogo</a></li>
+            <li><a href="#contact">Contacto</a></li>
+            <li><a href="#" id="cart-btn"><i class="fas fa-shopping-cart"></i> <span id="cart-count">0</span></a></li>
+            <li><a href="#" id="login-btn">Registro</a></li>
+        </ul>
+        <div class="burger">
+            <div class="line1"></div>
+            <div class="line2"></div>
+            <div class="line3"></div>
+        </div>
+    </nav>
+
+    <!-- Home Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <h1>MARE INDUMENTARIA</h1>
+            <p>Moda vibrante para vos</p>
+            <a href="#catalog" class="btn">Ver Colección</a>
+        </div>
+    </section>
+
+    <!-- Catalog Section -->
+    <section id="catalog" class="catalog">
+        <h2>Nuestros Productos</h2>
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">Todos</button>
+            <button class="filter-btn" data-filter="tops">Tops</button>
+            <button class="filter-btn" data-filter="shorts">Shorts</button>
+            <button class="filter-btn" data-filter="dresses">Vestidos</button>
+        </div>
+        <div class="products-grid" id="products-grid">
+            <!-- Products will be injected here by JS -->
+        </div>
+    </section>
+
+    <!-- Cart Modal -->
+    <div id="cart-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Tu Carrito</h2>
+            <div id="cart-items"></div>
+            <div class="cart-total">
+                <h3>Total: $<span id="cart-total-price">0</span></h3>
+            </div>
+            <button class="btn checkout-btn">Checkout</button>
+        </div>
+    </div>
+
+    <!-- Registration Modal -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn-login">&times;</span>
+            <h2>Registro / Login</h2>
+            <form id="login-form">
+                <input type="text" placeholder="Nombre" required>
+                <input type="email" placeholder="Email" required>
+                <input type="password" placeholder="Contraseña" required>
+                <button type="submit" class="btn">Registrarse</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn-checkout">&times;</span>
+            <h2>Finalizar Compra</h2>
+            <form id="checkout-form">
+                <div class="form-group">
+                    <label>Nombre Completo</label>
+                    <input type="text" id="checkout-name" required style="width: 100%; padding: 0.5rem; margin-bottom: 1rem;">
+                </div>
+                <div class="form-group">
+                    <label>Método de Entrega</label>
+                    <select id="delivery-method" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem;">
+                        <option value="pickup">Retiro en Local (Guernica)</option>
+                        <option value="shipping">Envío a Domicilio</option>
+                    </select>
+                </div>
+                <div id="address-group" style="display:none;">
+                    <label>Dirección de Envío</label>
+                    <input type="text" id="checkout-address" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem;">
+                </div>
+                <div class="cart-summary-checkout" id="cart-summary-checkout" style="margin-bottom: 1rem; border-top: 1px solid #eee; padding-top: 1rem;">
+                    <!-- Summary injected by JS -->
+                </div>
+                <h3 style="margin-bottom: 1rem;">Total: $<span id="checkout-total">0</span></h3>
+                <button type="submit" class="btn" style="width: 100%;">Confirmar Pedido por WhatsApp</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Map & Delivery Section -->
+    <section id="contact" class="contact">
+        <h2>Envíos y Retiros</h2>
+        <div class="delivery-options">
+            <div class="option">
+                <i class="fas fa-truck"></i>
+                <h3>Envío a Domicilio</h3>
+                <p>Envíos a todo el país.</p>
+            </div>
+            <div class="option">
+                <i class="fas fa-store"></i>
+                <h3>Punto de Retiro</h3>
+                <p>Guernica, Zona Sur.</p>
+            </div>
+        </div>
+        <div id="map"></div>
+    </section>
+
+    <!-- Chat Widget -->
+    <div class="chat-widget">
+        <button id="chat-toggle"><i class="fas fa-comments"></i></button>
+        <div class="chat-box" id="chat-box">
+            <div class="chat-header">
+                <h4>Atención al Cliente</h4>
+                <span id="close-chat">&times;</span>
+            </div>
+            <div style="background: #25D366; color: white; padding: 8px; text-align: center; cursor: pointer; font-weight: bold;" onclick="window.open('https://wa.me/5491100000000', '_blank')">
+                <i class="fab fa-whatsapp"></i> Hablar por WhatsApp
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div class="message bot">Hola! ¿En qué podemos ayudarte hoy?</div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="user-input" placeholder="Escribe un mensaje...">
+                <button id="send-btn"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 MARE Indumentaria. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/script.js"></script>
+</body>
+</html>
