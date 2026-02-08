@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.openautopilot.control.AutopilotState
+import com.example.openautopilot.control.SimulatedVehicle
 import com.example.openautopilot.control.VehicleController
 import com.example.openautopilot.ui.camera.CameraPreview
 import com.example.openautopilot.ui.hud.HUDOverlay
@@ -33,7 +34,9 @@ import org.tensorflow.lite.task.vision.detector.Detection
 class MainActivity : ComponentActivity(), ObjectDetectorHelper.DetectorListener {
 
     private lateinit var objectDetectorHelper: ObjectDetectorHelper
-    private val vehicleController = VehicleController()
+    private val simulatedVehicle = SimulatedVehicle()
+    private val vehicleController = VehicleController(simulatedVehicle)
+    private var lastFrameTime = 0L
 
     // State holders
     private var currentDetections by mutableStateOf<List<Detection>>(emptyList())
@@ -111,6 +114,14 @@ class MainActivity : ComponentActivity(), ObjectDetectorHelper.DetectorListener 
             this.currentDetections = results ?: emptyList()
             this.imageHeight = imageHeight
             this.imageWidth = imageWidth
+
+            // Calculate time delta for smooth physics simulation
+            val currentTime = System.currentTimeMillis()
+            if (lastFrameTime > 0) {
+                val deltaTime = (currentTime - lastFrameTime) / 1000f
+                simulatedVehicle.update(deltaTime)
+            }
+            lastFrameTime = currentTime
 
             // Run Control Logic
             this.currentAutopilotState = vehicleController.update(
